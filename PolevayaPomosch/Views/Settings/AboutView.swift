@@ -7,6 +7,13 @@ struct AboutView: View {
         ("Международный Комитет Красного Креста", "https://www.icrc.org/ru")
     ]
 
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = info?["CFBundleVersion"] as? String ?? "1"
+        return "\(short) (\(build))"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -14,7 +21,7 @@ struct AboutView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Полевая помощь")
                             .font(.title3.weight(.bold))
-                        Text("Учебное приложение по основам первой помощи в полевых условиях. Версия 1.0.")
+                        Text("Учебное приложение по основам первой помощи в полевых условиях. Версия \(appVersion).")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -65,6 +72,39 @@ struct AboutView: View {
                                         Divider()
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle(text: "Помощь")
+                    Card {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Link(destination: URL(string: "https://fedenchukvitek-a11y.github.io/polevaya-pomosch/support.html")!) {
+                                HStack(spacing: 10) {
+                                    Label("Поддержка и частые вопросы", systemImage: "questionmark.circle")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.primary)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                                .padding(.vertical, 10)
+                            }
+                            Divider()
+                            Link(destination: URL(string: "https://fedenchukvitek-a11y.github.io/polevaya-pomosch/privacy.html")!) {
+                                HStack(spacing: 10) {
+                                    Label("Политика конфиденциальности", systemImage: "hand.raised")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.primary)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                                .padding(.vertical, 10)
                             }
                         }
                     }

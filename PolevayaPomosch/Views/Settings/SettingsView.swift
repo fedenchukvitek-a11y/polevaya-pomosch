@@ -34,6 +34,12 @@ struct SettingsView: View {
                 NavigationLink("Источники и дисклеймер") {
                     AboutView()
                 }
+                Link(destination: URL(string: "https://fedenchukvitek-a11y.github.io/polevaya-pomosch/support.html")!) {
+                    Label("Поддержка", systemImage: "questionmark.circle")
+                }
+                Link(destination: URL(string: "https://fedenchukvitek-a11y.github.io/polevaya-pomosch/privacy.html")!) {
+                    Label("Конфиденциальность", systemImage: "hand.raised")
+                }
             }
 
             Section {
@@ -43,7 +49,7 @@ struct SettingsView: View {
             }
 
             Section {
-                LabeledContent("Версия", value: "1.0")
+                LabeledContent("Версия", value: appVersion)
             }
         }
         .navigationTitle("Настройки")
@@ -74,5 +80,12 @@ struct SettingsView: View {
             get: { store.progress.textScale },
             set: { store.progress.setTextScale($0) }
         )
+    }
+
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let build = info?["CFBundleVersion"] as? String ?? "1"
+        return "\(short) (\(build))"
     }
 }
