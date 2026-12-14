@@ -9,6 +9,9 @@
 
 **Живая версия:** <https://fedenchukvitek-a11y.github.io/polevaya-pomosch/>
 
+[![Deploy PWA](https://github.com/fedenchukvitek-a11y/polevaya-pomosch/actions/workflows/web-pages.yml/badge.svg)](https://github.com/fedenchukvitek-a11y/polevaya-pomosch/actions/workflows/web-pages.yml)
+[![iOS build](https://github.com/fedenchukvitek-a11y/polevaya-pomosch/actions/workflows/ios-build.yml/badge.svg)](https://github.com/fedenchukvitek-a11y/polevaya-pomosch/actions/workflows/ios-build.yml)
+
 Это самостоятельный проект. Тексты, структура и иллюстрации написаны с нуля и обобщают открытые рекомендации по первой помощи. Перед публикацией контент должен проверить квалифицированный инструктор.
 
 ## Требования
