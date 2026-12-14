@@ -22,7 +22,7 @@
 2. Выберите схему `PolevayaPomosch` и любой симулятор iPhone.
 3. `Cmd+R`.
 
-> Проект и исходники подготовлены в среде без macOS/Xcode, поэтому здесь не выполнялась компиляция. При первом открытии дайте Xcode проиндексировать папку; если появится ошибка — напишите её текст, поправим точечно.
+> Проект компилируется в GitHub Actions на macOS-раннере (Xcode 16.4, `** BUILD SUCCEEDED **`). Локально на Windows сборка невозможна — проверяйте через workflow «iOS build».
 
 Если Xcode попросит подпись: таргет → Signing & Capabilities → выберите свою Team, при необходимости замените bundle identifier `org.example.PolevayaPomosch` на свой.
 
