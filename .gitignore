@@ -1,0 +1,22 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+
+# macOS
+.DS_Store
+
+# Временные файлы
+*.tmp
+*.bak
+
+# Локальный сервер
+serve.log
+
+# Пакет для публикации PWA
+publish/
+dist/
