@@ -21,6 +21,8 @@ const PKEY = 'pp.progress.v1';
 const TKEY = 'pp.timer.v1';
 const HKEY = 'pp.hintHidden.v1';
 
+const APP_VERSION = '1.0.0';
+
 function readJSON(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -263,6 +265,40 @@ function toast(message) {
   requestAnimationFrame(() => element.classList.add('show'));
   clearTimeout(toastHandle);
   toastHandle = setTimeout(() => element.classList.remove('show'), 2300);
+}
+
+/* ---------- Обновления ---------- */
+
+function showUpdateBar() {
+  if (document.getElementById('update-bar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'update-bar';
+  bar.className = 'update-bar';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = `<span>Доступна новая версия</span><button class="btn primary" data-action="reload-app">Обновить</button>`;
+  document.body.appendChild(bar);
+}
+
+async function checkForUpdates() {
+  if (!('serviceWorker' in navigator)) return toast('Обновления недоступны в этом браузере');
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration) return toast('Обновления работают только на сайте по HTTPS');
+
+  const before = (await caches.keys()).sort().join('|');
+  try {
+    await registration.update();
+  } catch (error) {
+    return toast('Не удалось проверить обновления');
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+
+  const after = (await caches.keys()).sort().join('|');
+  if (after !== before) {
+    showUpdateBar();
+    toast('Загружена новая версия');
+  } else {
+    toast('У вас последняя версия');
+  }
 }
 
 /* ---------- Иллюстрации ---------- */
@@ -1062,10 +1098,17 @@ function settingsScreen() {
 
       <div class="card stack">
         <button class="btn" data-action="open-tool" data-id="about">${icon('info')} Источники и дисклеймер</button>
+        <a class="btn" href="support.html" target="_blank" rel="noopener">${icon('doc')} Поддержка</a>
+        <a class="btn" href="privacy.html" target="_blank" rel="noopener">${icon('shield')} Конфиденциальность</a>
+      </div>
+
+      <div class="card stack">
+        <div class="row between"><span class="small">Версия</span><span class="small strong">${APP_VERSION}</span></div>
+        <button class="btn" data-action="check-updates">${icon('reset')} Проверить обновления</button>
       </div>
 
       ${disclaimerHTML()}
-      <div class="tiny muted" style="text-align:center">Версия 1.0 · PWA</div>
+      <div class="tiny muted" style="text-align:center">Версия ${APP_VERSION} · PWA</div>
     </div>`
   };
 }
@@ -1293,6 +1336,12 @@ function handleAction(action, element) {
       applyTextScale();
       return render();
     case 'reset-progress': return resetProgress();
+    case 'check-updates':
+      checkForUpdates();
+      return undefined;
+    case 'reload-app':
+      location.reload();
+      return undefined;
     default:
       return undefined;
   }
@@ -1349,7 +1398,20 @@ async function boot() {
 
   const localHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || localHost)) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // Первая установка не считается обновлением — перезагружать нечего.
+      if (hadController) showUpdateBar();
+    });
+
+    navigator.serviceWorker.register('sw.js').then((registration) => {
+      // Тихая проверка обновлений при каждом запуске и возврате в приложение.
+      registration.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) registration.update().catch(() => {});
+      });
+    }).catch(() => {});
   }
 }
 

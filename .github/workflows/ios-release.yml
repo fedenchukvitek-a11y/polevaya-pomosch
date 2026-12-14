@@ -1,0 +1,168 @@
+name: iOS release
+
+# Сборка архива для TestFlight / App Store.
+# Без секретов подписи собирает архив без подписи — это проверка конфигурации.
+# С секретами подписывает, экспортирует .ipa и (по умолчанию) загружает в TestFlight.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Загрузить в TestFlight"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Archive and upload
+    # Intel-раннер: arm64-машины macOS на GitHub часто недоступны.
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+
+    env:
+      BUNDLE_ID: ${{ vars.BUNDLE_ID || 'org.example.PolevayaPomosch' }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      SCHEME: PolevayaPomosch
+      PROJECT: PolevayaPomosch.xcodeproj
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Check signing secrets
+        id: check
+        env:
+          CERT: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          PROFILE: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          if [ -z "$CERT" ] || [ -z "$PROFILE" ] || [ -z "$TEAM_ID" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Секреты подписи не заданы — будет собран архив без подписи."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Секреты подписи найдены — архив будет подписан."
+          fi
+
+      - name: Import certificate and provisioning profile
+        if: steps.check.outputs.ready == 'true'
+        env:
+          CERT: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROFILE: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/app-signing.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+
+          echo "$CERT" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" \
+            -T /usr/bin/codesign -T /usr/bin/xcodebuild
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security default-keychain -s "$KEYCHAIN"
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROFILE" | base64 -d > "$HOME/Library/MobileDevice/Provisioning Profiles/app.mobileprovision"
+          profiles_dir="$HOME/Library/MobileDevice/Provisioning Profiles"
+          ls -la "$profiles_dir"
+
+      - name: Archive (unsigned check)
+        if: steps.check.outputs.ready != 'true'
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/PolevayaPomosch.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Archive and export with signing
+        if: steps.check.outputs.ready == 'true'
+        env:
+          PROFILE_NAME: ${{ secrets.PROVISIONING_PROFILE_NAME }}
+        run: |
+          set -euo pipefail
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>manageAppVersionAndBuildNumber</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/PolevayaPomosch.xcarchive \
+            -allowProvisioningUpdates \
+            archive
+
+          xcodebuild -exportArchive \
+            -archivePath build/PolevayaPomosch.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath build/export
+
+          ls -la build/export
+
+      - name: Upload to TestFlight
+        if: steps.check.outputs.ready == 'true' && inputs.upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::warning::Нет ключа App Store Connect API — пропускаю загрузку."
+            exit 0
+          fi
+
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          echo "$ASC_KEY_P8" | base64 -d > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+
+          IPA=$(find build/export -name '*.ipa' -print -quit)
+          echo "Uploading $IPA"
+          xcrun altool --upload-app --type ios --file "$IPA" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
+            --verbose
+
+      - name: Upload IPA as artifact
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PolevayaPomosch-ipa
+          path: build/export/*.ipa
+          if-no-files-found: ignore

@@ -29,6 +29,11 @@ jobs:
       - name: Sync content from the app bundle
         run: cp PolevayaPomosch/Resources/content.json web/content.json
 
+      - name: Stamp cache version with the commit SHA
+        run: |
+          sed -i "s|const CACHE = '.*';|const CACHE = 'polevaya-pomosch-${GITHUB_SHA::7}';|" web/sw.js
+          grep -n "const CACHE" web/sw.js
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

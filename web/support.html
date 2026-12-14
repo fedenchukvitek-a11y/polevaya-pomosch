@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Поддержка — Полевая помощь</title>
+  <meta name="description" content="Поддержка приложения «Полевая помощь»: как установить, обновить и что делать, если что-то не работает.">
+  <meta name="theme-color" content="#12261F">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icons/icon-192.png">
+  <style>
+    :root {
+      --bg: #0E1A16;
+      --card: #16241F;
+      --ink: #E8F1EC;
+      --muted: #A9BBB3;
+      --line: #2A3B34;
+      --accent: #7FD1A8;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #F4F7F5;
+        --card: #FFFFFF;
+        --ink: #14211C;
+        --muted: #5A6B63;
+        --line: #DCE5E0;
+        --accent: #1F7A55;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 18px 56px;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+    main { max-width: 720px; margin: 0 auto; }
+    a { color: var(--accent); }
+    h1 { font-size: 1.55rem; line-height: 1.25; margin: 0 0 6px; }
+    h2 { font-size: 1.08rem; margin: 0 0 6px; }
+    .lead { color: var(--muted); margin: 0 0 20px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin: 12px 0;
+    }
+    .card p { margin: 0; }
+    .card p + p { margin-top: 8px; }
+    .muted { color: var(--muted); }
+    .back { display: inline-block; margin-bottom: 18px; text-decoration: none; font-weight: 600; }
+    .foot { margin-top: 32px; color: var(--muted); font-size: 0.86rem; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← Вернуться в приложение</a>
+    <h1>Поддержка</h1>
+    <p class="lead">Учебное приложение по первой помощи в полевых условиях.</p>
+
+    <div class="card">
+      <h2>Как установить на iPhone</h2>
+      <p>Откройте сайт в <strong>Safari</strong>, нажмите «Поделиться» → «На экран "Домой"». Приложение появится с иконкой и будет работать без интернета.</p>
+      <p class="muted">Если пункта «На экран "Домой"» нет — сайт открыт не в Safari или не по HTTPS.</p>
+    </div>
+
+    <div class="card">
+      <h2>Не обновляется версия</h2>
+      <p>Закройте приложение полностью и откройте снова — новая версия подтянется при следующем запуске. В настройках приложения есть кнопка «Проверить обновления».</p>
+    </div>
+
+    <div class="card">
+      <h2>Пропал прогресс</h2>
+      <p>Прогресс хранится только на устройстве. Он исчезает при очистке данных сайта в Safari или удалении приложения. Восстановить его нельзя — это сделано, чтобы не собирать данные о вас.</p>
+    </div>
+
+    <div class="card">
+      <h2>Работает ли офлайн</h2>
+      <p>Да, после первого открытия. Все уроки, алгоритм, тест, таймер жгута и шпаргалки доступны без сети.</p>
+    </div>
+
+    <div class="card">
+      <h2>Нашли ошибку или неточность</h2>
+      <p>Напишите на <a href="mailto:fedenchukvitek@gmail.com">fedenchukvitek@gmail.com</a>: укажите модель телефона, версию iOS и что именно произошло. Если речь о медицинском содержании — приложите источник, на который опираетесь.</p>
+      <p class="muted">Содержание учебное и не заменяет официальный курс первой помощи.</p>
+    </div>
+
+    <p class="foot">«Полевая помощь» · <a href="privacy.html">Политика конфиденциальности</a></p>
+  </main>
+</body>
+</html>

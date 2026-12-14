@@ -71,11 +71,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\serve.ps1
 
 Safari → «Поделиться» → «На экран "Домой"». Приложение откроется на весь экран, с иконкой и офлайн-режимом.
 
+### Обновления
+
+Версия кэша service worker подставляется автоматически: в CI — из SHA коммита, в `tools\make-pwa-package.ps1` — из хэша файлов. Вручную править `sw.js` не нужно.
+
+Когда выходит новая версия, приложение само находит её при запуске и возврате на экран, показывает плашку «Доступна новая версия» с кнопкой «Обновить». Проверить вручную можно в настройках — «Проверить обновления».
+
+### Публичные страницы
+
+Для App Store Connect и просто для пользователей в `web/` есть две отдельные страницы:
+
+- `privacy.html` — политика конфиденциальности (данные не собираются);
+- `support.html` — установка, обновления, потеря прогресса, контакты.
+
+Они публикуются вместе с приложением и попадают в офлайн-кэш.
+
 ## Сборка нативного проекта в облаке
 
 Workflow **iOS build** (`.github/workflows/ios-build.yml`) собирает SwiftUI-проект на macOS-раннере GitHub Actions под симулятор без подписи. Это проверка компиляции без Mac: каждый push и pull request показывает ошибки сборки в логе.
 
-Для TestFlight и App Store нужен Apple Developer Program ($99/год) и настроенная подпись — пошаговая инструкция в [`docs/CI.md`](docs/CI.md).
+Workflow **iOS release** (`.github/workflows/ios-release.yml`) собирает архив для TestFlight: без секретов — неподписанный (проверка конфигурации), с секретами — подписанный `.ipa` и загрузка в TestFlight.
+
+Для TestFlight и App Store нужен Apple Developer Program ($99/год) и настроенная подпись. Пошагово: [`docs/CI.md`](docs/CI.md) — секреты и workflow, [`docs/appstore/README.md`](docs/appstore/README.md) — публикация, [`docs/appstore/ru.md`](docs/appstore/ru.md) — готовые тексты карточки.
 
 ## Структура
 
@@ -107,11 +124,14 @@ web/
   index.html, styles.css, app.js  PWA: экраны, логика, офлайн-кэш
   content.json                    копия контента для веба (синхронизируется из Resources)
   manifest.webmanifest, sw.js     установка на iPhone и офлайн-режим
+  privacy.html, support.html      политика конфиденциальности и поддержка
   icons/                          иконки 192, 512 и 180 px
 
 tools/serve.ps1                   локальный сервер для проверки PWA на Windows
-.github/workflows/                CI: сборка iOS и публикация PWA на GitHub Pages
+tools/make-pwa-package.ps1        сборка пакета publish/ и zip для загрузки
+.github/workflows/                CI: сборка iOS, релиз в TestFlight, публикация PWA
 docs/CI.md                        подпись, TestFlight и App Store из GitHub Actions
+docs/appstore/                    тексты карточки App Store и чек-лист публикации
 ```
 
 ## Контент

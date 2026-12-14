@@ -1,10 +1,11 @@
 # CI: сборка и публикация
 
-В проекте два workflow:
+В проекте три workflow:
 
 | Файл | Что делает | Что нужно |
 | --- | --- | --- |
 | `.github/workflows/ios-build.yml` | Собирает SwiftUI-проект под симулятор без подписи на macOS-раннере | Только репозиторий GitHub |
+| `.github/workflows/ios-release.yml` | Собирает архив для TestFlight: без секретов — неподписанный, с секретами — подписанный `.ipa` и загрузка | Apple Developer Program и секреты подписи |
 | `.github/workflows/web-pages.yml` | Публикует PWA из `web/` на GitHub Pages | Включить Pages (Source: GitHub Actions) |
 
 ## Проверка компиляции без Mac
@@ -23,7 +24,7 @@
 2. Push в `main` (или ручной запуск workflow).
 3. Приложение будет доступно по адресу `https://<логин>.github.io/<репозиторий>/`.
 
-Перед выкладкой workflow копирует `PolevayaPomosch/Resources/content.json` в `web/content.json`, поэтому контент правится в одном месте.
+Перед выкладкой workflow копирует `PolevayaPomosch/Resources/content.json` в `web/content.json`, поэтому контент правится в одном месте. Версия кэша service worker подставляется из SHA коммита — установленные приложения сами получат обновление, ничего не нужно менять вручную.
 
 ## TestFlight и App Store
 
@@ -39,17 +40,31 @@
 
 ### Секреты репозитория
 
-Settings → Secrets and variables → Actions:
+Settings → Secrets and variables → Actions → **Secrets**. Полный список с типами — ниже, в разделе о workflow.
+### Workflow архивации
 
-| Секрет | Содержимое |
-| --- | --- |
-| `BUILD_CERTIFICATE_BASE64` | `base64 -i distribution.p12` (без переносов строк) |
-| `P12_PASSWORD` | пароль от `.p12` |
-| `PROVISIONING_PROFILE_BASE64` | `base64 -i profile.mobileprovision` |
-| `KEYCHAIN_PASSWORD` | любой временный пароль для CI-keychain |
-| `TEAM_ID` | Apple Team ID |
-| `APPLE_ID` | Apple ID разработчика |
-| `APP_SPECIFIC_PASSWORD` | пароль приложения для загрузки (appleid.apple.com) |
+Готовый workflow — `.github/workflows/ios-release.yml` (кнопка **Run workflow**). Он:
+
+1. проверяет наличие секретов подписи;
+2. без секретов собирает **неподписанный** архив (проверка конфигурации, ключи не нужны);
+3. с секретами импортирует `.p12` и профиль, собирает подписанный архив, экспортирует `.ipa`;
+4. загружает `.ipa` в TestFlight через App Store Connect API (`xcrun altool --apiKey/--apiIssuer`);
+5. сохраняет `.ipa` артефактом на 90 дней.
+
+Секреты и переменные для этого workflow:
+
+| Имя | Тип | Содержимое |
+| --- | --- | --- |
+| `BUILD_CERTIFICATE_BASE64` | секрет | `.p12` в base64 |
+| `P12_PASSWORD` | секрет | пароль от `.p12` |
+| `PROVISIONING_PROFILE_BASE64` | секрет | `.mobileprovision` в base64 |
+| `PROVISIONING_PROFILE_NAME` | секрет | имя профиля из Developer Portal |
+| `KEYCHAIN_PASSWORD` | секрет | любой временный пароль |
+| `ASC_KEY_ID` | секрет | Key ID из App Store Connect API |
+| `ASC_ISSUER_ID` | секрет | Issuer ID |
+| `ASC_KEY_P8` | секрет | `.p8` в base64 |
+| `APPLE_TEAM_ID` | переменная | Team ID (10 символов) |
+| `BUNDLE_ID` | переменная | ваш Bundle ID, по умолчанию `org.example.PolevayaPomosch` |
 
 На Windows base64 можно получить так:
 
@@ -57,81 +72,7 @@ Settings → Secrets and variables → Actions:
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("distribution.p12"))
 ```
 
-### Пример шагов сборки и загрузки
-
-Добавьте отдельный workflow (например, `ios-release.yml`) с ручным запуском:
-
-```yaml
-name: iOS release
-on: workflow_dispatch
-
-jobs:
-  testflight:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Import certificate and profile
-        env:
-          CERT: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
-          CERT_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          PROFILE: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-        run: |
-          KEYCHAIN=$RUNNER_TEMP/app-signing.keychain-db
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          echo "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
-          security list-keychains -d user -s "$KEYCHAIN"
-
-      - name: Archive
-        run: |
-          xcodebuild archive \
-            -project PolevayaPomosch.xcodeproj \
-            -scheme PolevayaPomosch \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath build/PolevayaPomosch.xcarchive \
-            DEVELOPMENT_TEAM=${{ secrets.TEAM_ID }} \
-            CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="Polevaya Pomosch App Store"
-
-      - name: Export IPA
-        run: |
-          cat > ExportOptions.plist <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>teamID</key><string>${{ secrets.TEAM_ID }}</string>
-            <key>uploadSymbols</key><true/>
-          </dict>
-          </plist>
-          PLIST
-          xcodebuild -exportArchive \
-            -archivePath build/PolevayaPomosch.xcarchive \
-            -exportPath build/ipa \
-            -exportOptionsPlist ExportOptions.plist
-
-      - name: Upload to TestFlight
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APP_SPECIFIC_PASSWORD: ${{ secrets.APP_SPECIFIC_PASSWORD }}
-        run: |
-          xcrun altool --upload-app \
-            -f build/ipa/PolevayaPomosch.ipa \
-            -t ios \
-            --apple-id "$APPLE_ID" \
-            --password "$APP_SPECIFIC_PASSWORD"
-```
-
-Замените имя профиля (`PROVISIONING_PROFILE_SPECIFIER`) на своё. Для регулярной подписи удобнее [fastlane match](https://docs.fastlane.tools/actions/match/) — сертификаты хранятся в отдельном приватном репозитории и не попадают в секреты вручную.
+Пошаговая инструкция со скриншот-планом и ссылками — [`appstore/README.md`](appstore/README.md), тексты для карточки — [`appstore/ru.md`](appstore/ru.md). Для регулярной подписи удобнее [fastlane match](https://docs.fastlane.tools/actions/match/) — сертификаты хранятся в отдельном приватном репозитории и не попадают в секреты вручную.
 
 ### После загрузки
 

@@ -677,6 +677,7 @@ p { margin: 0; }
 }
 
 .btn:active { transform: scale(0.99); }
+a.btn { text-decoration: none; color: var(--text); }
 .btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
 .btn.danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--accent); }
@@ -872,3 +873,33 @@ a { color: var(--accent); }
 }
 
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Плашка обновления ---------- */
+
+.update-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 35;
+  width: min(92vw, 420px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.update-bar span { flex: 1; }
+
+.update-bar .btn {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+  border-radius: 11px;
+}

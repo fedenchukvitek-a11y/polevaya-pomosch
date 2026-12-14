@@ -1,5 +1,5 @@
 /* Service worker: офлайн-кэш приложения. */
-const CACHE = 'polevaya-pomosch-v12';
+const CACHE = 'polevaya-pomosch-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   './app.js',
   './content.json',
   './manifest.webmanifest',
+  './privacy.html',
+  './support.html',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
