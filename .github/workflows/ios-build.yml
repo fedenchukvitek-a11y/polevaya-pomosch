@@ -9,7 +9,9 @@ on:
 jobs:
   build:
     name: Build for simulator
-    runs-on: macos-15
+    # Intel-раннер: arm64-машины macOS на GitHub часто недоступны
+    # ("The job was not acquired by Runner of type hosted").
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
